@@ -4,10 +4,8 @@ using System.IO;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Text;
 using System.Windows.Forms;
-using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -25,141 +23,6 @@ public static class AppEnv
     public static string BaseDir;
     public static string BinDir { get { return Path.Combine(BaseDir, "bin"); } }
     public static string WwwDir { get { return Path.Combine(BaseDir, "www"); } }
-}
-
-/// <summary>授权：400 天试用 → 到期锁死 → 支付宝扫码 → 生成激活密码 → 永久激活</summary>
-[ComVisible(true)]
-[ClassInterface(ClassInterfaceType.AutoDual)]
-public class LicenseService
-{
-    public const int TrialDays = 400;
-    private const string Salt = "ZIYUAN|CAMSTUDIO|2026|7C4E91DA5B";
-    private const string RunKey = @"Software\ZiYuan\CAMStudio";
-    private readonly string _file;
-
-    public LicenseService()
-    {
-        Directory.CreateDirectory(AppEnv.BaseDir);
-        _file = Path.Combine(AppEnv.BaseDir, "license.dat");
-    }
-
-    public string GetMachineCode()
-    {
-        string raw = Environment.MachineName + "|" + Environment.ProcessorCount + "|" + Environment.OSVersion.Version.Major;
-        byte[] h = SHA1.Create().ComputeHash(Encoding.UTF8.GetBytes(raw));
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 4; i++) sb.Append(h[i].ToString("X2"));
-        string s = sb.ToString();
-        return s.Substring(0, 4) + "-" + s.Substring(4, 4);
-    }
-
-    public string GetPrice() { return "9.90"; }
-
-    private string ExpectedCode()
-    {
-        using (HMACSHA256 h = new HMACSHA256(Encoding.UTF8.GetBytes(Salt)))
-        {
-            byte[] d = h.ComputeHash(Encoding.UTF8.GetBytes("ACT|" + GetMachineCode()));
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < 8; i++) sb.Append(d[i].ToString("X2"));
-            string s = sb.ToString();
-            return s.Substring(0, 4) + "-" + s.Substring(4, 4) + "-" + s.Substring(8, 4) + "-" + s.Substring(12, 4);
-        }
-    }
-
-    private static string ReadRaw()
-    {
-        string f = Path.Combine(AppEnv.BaseDir, "license.dat");
-        try
-        {
-            if (File.Exists(f))
-            {
-                byte[] p = Convert.FromBase64String(File.ReadAllText(f).Trim());
-                return Encoding.UTF8.GetString(ProtectedData.Unprotect(p, null, DataProtectionScope.CurrentUser));
-            }
-        }
-        catch { }
-        try
-        {
-            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey))
-            {
-                if (k != null)
-                {
-                    string v = k.GetValue("lic") as string;
-                    if (!String.IsNullOrEmpty(v))
-                    {
-                        byte[] p = Convert.FromBase64String(v);
-                        return Encoding.UTF8.GetString(ProtectedData.Unprotect(p, null, DataProtectionScope.CurrentUser));
-                    }
-                }
-            }
-        }
-        catch { }
-        return null;
-    }
-
-    private static void WriteRaw(string s)
-    {
-        byte[] d = ProtectedData.Protect(Encoding.UTF8.GetBytes(s), null, DataProtectionScope.CurrentUser);
-        string b = Convert.ToBase64String(d);
-        File.WriteAllText(Path.Combine(AppEnv.BaseDir, "license.dat"), b);
-        try
-        {
-            using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey))
-                k.SetValue("lic", b, RegistryValueKind.String);
-        }
-        catch { }
-    }
-
-    private static string Build(long first, bool act, long actAt, string code)
-    {
-        return "v1;" + first.ToString() + ";" + (act ? "1" : "0") + ";" + actAt.ToString() + ";" + code;
-    }
-
-    /// <summary>state=TRIAL|EXPIRED|ACTIVATED;daysLeft=..;machine=XXXX-XXXX;...</summary>
-    public string GetState()
-    {
-        string raw = ReadRaw();
-        long first;
-        bool act = false;
-        string code = "";
-        if (String.IsNullOrEmpty(raw))
-        {
-            first = DateTime.UtcNow.Ticks;
-            WriteRaw(Build(first, false, 0, ""));
-        }
-        else
-        {
-            string[] p = raw.Split(';');
-            first = long.Parse(p[1]);
-            act = p[2] == "1";
-            if (p.Length > 4) code = p[4];
-        }
-        double days = (DateTime.UtcNow - new DateTime(first, DateTimeKind.Utc)).TotalDays;
-        int left = (int)Math.Ceiling(TrialDays - days);
-        if (left < 0) left = 0;
-        bool expired = !act && days >= TrialDays;
-        string st = act ? "ACTIVATED" : (expired ? "EXPIRED" : "TRIAL");
-        return "state=" + st + ";daysLeft=" + left.ToString() + ";machine=" + GetMachineCode()
-             + ";activated=" + (act ? "1" : "0") + ";expired=" + (expired ? "1" : "0")
-             + ";trialDays=" + TrialDays.ToString() + ";price=" + GetPrice();
-    }
-
-    /// <summary>「我已支付」→ 生成激活密码</summary>
-    public string SignPayment()
-    {
-        return ExpectedCode();
-    }
-
-    /// <summary>输入密码 → 永久激活</summary>
-    public string Activate(string code)
-    {
-        string norm = (code == null ? "" : code.Replace("-", "").Replace(" ", "")).ToUpperInvariant();
-        string expect = ExpectedCode().Replace("-", "");
-        if (norm != expect) return "ERR|密码不正确，请复制「我已支付」后显示的完整密码";
-        WriteRaw(Build(DateTime.UtcNow.Ticks, true, DateTime.UtcNow.Ticks, ExpectedCode()));
-        return "OK|已永久激活";
-    }
 }
 
 /// <summary>宿主服务：文件选择 / 保存（WebView2 里没有原生文件对话框）</summary>
@@ -233,7 +96,6 @@ public class MainForm : Form
             st.AreBrowserAcceleratorKeysEnabled = false;   // F1/F5/Ctrl+P 交回页面
             st.IsStatusBarEnabled = false;
             st.AreDefaultScriptDialogsEnabled = true;
-            web.CoreWebView2.AddHostObjectToScript("license", new LicenseService());
             web.CoreWebView2.AddHostObjectToScript("app", new AppService());
             web.CoreWebView2.SetVirtualHostNameToFolderMapping(
                 "app.local", AppEnv.WwwDir, CoreWebView2HostResourceAccessKind.Allow);

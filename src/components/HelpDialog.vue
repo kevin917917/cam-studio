@@ -143,7 +143,7 @@ const zh: Sec[] = [
     { k: 'h', v: 'Q：怎么彻底卸载？' },
     { k: 'p', v: '删除 exe 和 %LOCALAPPDATA%\\CAMStudio 目录即可，不写系统其它位置。' },
     { k: 'h', v: '技术支持' },
-    { k: 'p', v: '提供机器码与截图，可快速定位问题。' }
+    { k: 'p', v: '附上操作步骤与截图，可快速定位问题。' }
   ]}
 ]
 
@@ -275,7 +275,7 @@ const en: Sec[] = [
     { k: 'h', v: 'Q: How do I uninstall?' },
     { k: 'p', v: 'Delete the exe and %LOCALAPPDATA%\\CAMStudio. Nothing else is written to the system.' },
     { k: 'h', v: 'Support' },
-    { k: 'p', v: 'Send the machine code and a screenshot and we can pinpoint the issue.' }
+    { k: 'p', v: 'Attach the steps and a screenshot and we can pinpoint the issue.' }
   ]}
 ]
 

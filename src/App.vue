@@ -2,14 +2,12 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import Viewport from './components/Viewport.vue'
 import HelpDialog from './components/HelpDialog.vue'
-import LicenseGate from './components/LicenseGate.vue'
 import MaterialDialog from './components/MaterialDialog.vue'
 import ToolDialog from './components/ToolDialog.vue'
 import MatrixDialog from './components/MatrixDialog.vue'
 import DrillDialog from './components/DrillDialog.vue'
 import { calcCutting, findMaterial, loadMaterials, DEFAULT_COOLANTS, type Material, type CuttingCalc } from './core/materials'
 import { loadTools, toTool, type ToolItem } from './core/tools'
-import { getState } from './core/license'
 import { analyzeDirections, type DirResult } from './core/multidir'
 import { pickPart, saveText } from './core/host'
 import { lang, t, toggleLang, opName } from './i18n'
@@ -112,7 +110,6 @@ const ops = ref<OpResult[]>([])
 const multiPlan = ref<DirResult[]>([])
 const allSegs = computed<Segment[]>(() => ops.value.flatMap((o) => o.segments))
 const showHelp = ref(false)
-const locked = ref(false)
 const partTop = computed(() => (part.value ? part.value.aabb.max[2] : 0))
 const stockTop = computed(() => stock.oz + stock.lenZ)
 const floorZ = ref(0)
@@ -943,10 +940,6 @@ const treeOps = computed(() => ops.value)
 onMounted(async () => {
   say(t('CAM Studio 启动 · Vue3 + Three.js + Z 高度场仿真'))
   say(t('内核为纯前端实现：截面切片 / 扫描线绕岛 / 分层 / 后处理，无外部 CAM 依赖'))
-  try {
-    const st = await getState()
-    locked.value = !!st.expired && !st.activated
-  } catch { locked.value = false }
   window.addEventListener('keydown', (e) => {
     if (e.key === 'F1') { e.preventDefault(); showHelp.value = !showHelp.value }
     if (e.key === 'Escape') showHelp.value = false
@@ -1356,6 +1349,5 @@ function installCopyGuard() {
                  :tool-max-rpm="curTool.maxRpm" :cur-mat="stock.material"
                  @close="showDrill = false" @apply="onDrillApply" />
     <HelpDialog v-if="showHelp" @close="showHelp = false" />
-    <LicenseGate v-if="locked" @activated="locked = false" />
   </div>
 </template>
