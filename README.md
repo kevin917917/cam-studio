@@ -69,19 +69,6 @@ python tools/step2json.py "D:/path/to/part.STEP" "public/data/part.json"
 
 ---
 
-# 桌面版
-
-## 打包（单文件 exe）
-
-```bash
-bash desktop/build.sh
-# → release/CAMStudio.exe   约 1.2 MB
-```
-
-链路：`npm run build` → `dist/` 打成 `www.zip` → 算 SHA256 前 16 位写 `stamp.txt` →
-`csc` 把 www.zip + stamp + 三个 WebView2 DLL 全部内嵌，产出单文件 exe。
-首次运行解压到 `%LOCALAPPDATA%\CAMStudio`（www / bin / webview / license.dat）。
-
 ## 内置帮助
 
 `帮助(H)` 菜单或 **F1** 打开用户手册，8 章：软件概览 / 界面布局 / 六步向导操作 /
