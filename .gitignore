@@ -1,0 +1,23 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+.tmp/
+
+# 发布产物（单文件 exe / 打包中间件）
+release/
+desktop/wv2.nupkg
+desktop/www.zip
+desktop/lib/
+desktop/test/
+desktop/*.exe
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 日志 / 系统临时文件
+*.log
+Thumbs.db
+.DS_Store
